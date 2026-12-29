@@ -645,6 +645,7 @@
             </div>
             <div class="modal-footer" style="gap:8px;">
                 <button class="btn-export" onclick="exportarModalCSV()"><i class="material-icons">description</i> CSV</button>
+                <button class="btn-export" onclick="imprimirModal()"><i class="material-icons">print</i> Imprimir</button>
                 <button class="btn-export" id="btnExportEmpenhoCSV" style="display:none" onclick="exportarEmpenhoCSV()"><i class="material-icons">description</i> CSV Empenhos</button>
                 <button class="btn-export" onclick="copiarLinkDireto()"><i class="material-icons">link</i> Copiar Link</button>
                 <button type="button" class="btn-secondary-custom" data-bs-dismiss="modal">
@@ -1457,6 +1458,7 @@ function renderizarVisaoGeral() {
     <div class="toolbar">
         <div class="toolbar-left">
             <button class="btn-export" onclick="exportarVGCSV()"><i class="material-icons">description</i> CSV</button>
+            <button class="btn-export" onclick="imprimirLista('VG')"><i class="material-icons">print</i> Imprimir</button>
             <button class="btn-export" onclick="copiarLinkDireto()"><i class="material-icons">link</i> Copiar Link</button>
         </div>
         <div class="toolbar-right" style="display:flex;align-items:center;gap:8px;">
@@ -1465,6 +1467,7 @@ function renderizarVisaoGeral() {
         </div>
     </div>
 
+    <div id="avisoImpressaoVG"></div>
     <div class="table-container">
         <div class="table-fixed-header-container">
             <table class="table table-vg" id="tabelaVG">
@@ -1503,6 +1506,7 @@ function renderizarVisaoGeral() {
 
 function atualizarTabelaVG() {
     const dados = window.vgAgrupados || [];
+    _registrarLista('VG', dados);
     const inicio = (paginacaoVG.paginaAtual - 1) * paginacaoVG.itensPorPagina;
     const pagina = dados.slice(inicio, inicio + paginacaoVG.itensPorPagina);
     document.getElementById('tbodyVG').innerHTML = pagina.map(item => `
@@ -1569,6 +1573,7 @@ window.aplicarFiltrosVG = function() {
     criarGraficoAno(agruparPorAno(dadosCompletos));
     paginacaoVG.paginaAtual = 1;
     paginacaoVG.totalPaginas = Math.ceil(window.vgAgrupados.length / paginacaoVG.itensPorPagina);
+    _registrarFiltros('VG');
     atualizarTabelaVG();
     document.getElementById('badgeVG').textContent = window.vgAgrupados.length + ' órgãos';
 };
@@ -1588,6 +1593,7 @@ window.limparFiltrosVG = function() {
     criarGraficoAno(agruparPorAno(dadosCompletos));
     paginacaoVG.paginaAtual = 1;
     paginacaoVG.totalPaginas = Math.ceil(window.vgAgrupados.length / paginacaoVG.itensPorPagina);
+    _registrarFiltros('VG');
     atualizarTabelaVG();
     document.getElementById('badgeVG').textContent = window.vgAgrupados.length + ' órgãos';
 };
@@ -1600,6 +1606,7 @@ window.buscarVG = function(termo) {
         (item.orgao||'').toLowerCase().includes(t) ||
         (item.sigla||'').toLowerCase().includes(t)
     ) : base;
+    _registrarLista('VG', filtrado, t);
     const inicio = 0, fim = paginacaoVG.itensPorPagina;
     document.getElementById('tbodyVG').innerHTML = filtrado.slice(inicio,fim).map(item=>`
         <tr>
@@ -1774,6 +1781,7 @@ function renderizarConsulta() {
     <div class="toolbar">
         <div class="toolbar-left">
             <button class="btn-export" onclick="exportarCICSV()"><i class="material-icons">description</i> CSV</button>
+            <button class="btn-export" onclick="imprimirLista('CI')"><i class="material-icons">print</i> Imprimir</button>
             <button class="btn-export" onclick="copiarLinkDireto()"><i class="material-icons">link</i> Copiar Link</button>
             ${renderizarSeletorColunas()}
         </div>
@@ -1783,6 +1791,7 @@ function renderizarConsulta() {
         </div>
     </div>
 
+    <div id="avisoImpressaoCI"></div>
     <div class="table-container">
         <div class="table-fixed-header-container">
             <table class="table" id="tabelaCI">
@@ -1834,6 +1843,7 @@ function gerarLinhasCI(dados) {
 
 function atualizarTabelaCI() {
     const dados = window.cifiltrados || [];
+    _registrarLista('CI', dados);
     const inicio = (paginacaoCI.paginaAtual - 1) * paginacaoCI.itensPorPagina;
     const pagina = dados.slice(inicio, inicio + paginacaoCI.itensPorPagina);
     document.getElementById('tbodyCI').innerHTML = gerarLinhasCI(pagina);
@@ -1874,6 +1884,7 @@ window.aplicarFiltrosCI = function() {
     window.cifiltrados = ordenarDados(dadosFiltradosCI, sortConfigCI.coluna, sortConfigCI.direcao);
     paginacaoCI.paginaAtual = 1;
     paginacaoCI.totalPaginas = Math.ceil(window.cifiltrados.length / paginacaoCI.itensPorPagina);
+    _registrarFiltros('CI');
     atualizarTabelaCI();
 };
 window.limparFiltrosCI = function() {
@@ -1883,6 +1894,7 @@ window.limparFiltrosCI = function() {
     window.cifiltrados = ordenarDados(dadosFiltradosCI, sortConfigCI.coluna, sortConfigCI.direcao);
     paginacaoCI.paginaAtual = 1;
     paginacaoCI.totalPaginas = Math.ceil(window.cifiltrados.length / paginacaoCI.itensPorPagina);
+    _registrarFiltros('CI');
     atualizarTabelaCI();
 };
 
@@ -1897,6 +1909,7 @@ window.buscarCI = function(termo) {
         (d.cnpj_proponente||'').toLowerCase().includes(t) ||
         (d.status||'').toLowerCase().includes(t)
     ) : base;
+    _registrarLista('CI', filtrado, t);
     document.getElementById('tbodyCI').innerHTML = gerarLinhasCI(filtrado.slice(0, paginacaoCI.itensPorPagina));
     document.getElementById('badgeCI').textContent = `${filtrado.length} convênios`;
 };
@@ -2739,6 +2752,7 @@ function renderizarPagamentos() {
     <div class="toolbar">
         <div class="toolbar-left">
             <button class="btn-export" onclick="exportarPGCSV()"><i class="material-icons">description</i> CSV</button>
+            <button class="btn-export" onclick="imprimirLista('PG')"><i class="material-icons">print</i> Imprimir</button>
             <button class="btn-export" onclick="copiarLinkDireto()"><i class="material-icons">link</i> Copiar Link</button>
         </div>
         <div class="toolbar-right" style="display:flex;align-items:center;gap:8px;">
@@ -2747,6 +2761,7 @@ function renderizarPagamentos() {
         </div>
     </div>
 
+    <div id="avisoImpressaoPG"></div>
     <div class="table-container">
         <div class="table-fixed-header-container">
             <table class="table" id="tabelaPG">
@@ -2814,6 +2829,7 @@ function gerarLinhasPG(dados) {
 
 function atualizarTabelaPG() {
     const dados = window.pgfiltrados || [];
+    _registrarLista('PG', dados);
     const inicio = (paginacaoPG.paginaAtual - 1) * paginacaoPG.itensPorPagina;
     const pagina = dados.slice(inicio, inicio + paginacaoPG.itensPorPagina);
     document.getElementById('tbodyPG').innerHTML = gerarLinhasPG(pagina);
@@ -2887,6 +2903,7 @@ window.aplicarFiltrosPG = function() {
     window.pgfiltrados = ordenarDados(dadosPagamentosFiltrados, sortConfigPG.coluna, sortConfigPG.direcao);
     paginacaoPG.paginaAtual = 1;
     paginacaoPG.totalPaginas = Math.ceil(window.pgfiltrados.length / paginacaoPG.itensPorPagina);
+    _registrarFiltros('PG');
     atualizarTabelaPG();
 };
 
@@ -2897,6 +2914,7 @@ window.limparFiltrosPG = function() {
     window.pgfiltrados = ordenarDados(dadosPagamentosFiltrados, sortConfigPG.coluna, sortConfigPG.direcao);
     paginacaoPG.paginaAtual = 1;
     paginacaoPG.totalPaginas = Math.ceil(window.pgfiltrados.length / paginacaoPG.itensPorPagina);
+    _registrarFiltros('PG');
     atualizarTabelaPG();
 };
 
@@ -2911,6 +2929,7 @@ window.buscarPG = function(termo) {
         (d.orgao||'').toLowerCase().includes(t) ||
         (d.cnpj_proponente||'').toLowerCase().includes(t)
     ) : base;
+    _registrarLista('PG', filtrado, t);
     document.getElementById('tbodyPG').innerHTML = gerarLinhasPG(filtrado.slice(0, paginacaoPG.itensPorPagina));
     document.getElementById('badgePG').textContent = `${filtrado.length} registros`;
 };
@@ -2958,6 +2977,181 @@ window.exportarModalCSV = function() {
     const rows = [['Campo','Valor'],['Nº SIAFI',d.numero_siafi],['Nº Convênio',d.numero_convenio||''],['PDF do Plano',urlPlanoPDF(d.numero_convenio)||''],['PDF do Termo',urlTermoPDF(d.numero_convenio)||''],['Status',d.status],['Situação',d.situacao],['Código Órgão',d.codigo_orgao],['Sigla',d.sigla],['Órgão',d.orgao],['CNPJ Proponente',d.cnpj_proponente],['Razão Social',d.razao_social],['Dt. Publicação',formatarData(d.data_publicacao)],['Dt. Início',formatarData(d.data_inicio)],['Dt. Término',formatarData(d.data_termino)],['V. Concedente',d.valor_concedente],['V. Parlamentar',d.valor_parlamentar],['V. Despesa Paga (Convênio)',d.valor_pago],['V. Empenhado (Repasses)',d.emp_valor_empenhado],['V. Liquidado (Exercício + RP)',d.emp_valor_liquidado],['V. Pago Financeiro',d.emp_vp_financeiro],['V. Pago RP Processado',d.emp_vp_processado],['V. Pago RP Não Processado',d.emp_vp_nao_processado],['V. Pago Total (Repasses)',d.emp_valor_pago],['Objeto',d.objeto||'']];
     const csv = rows.map(r=>r.map(c=>`"${(c||'').toString().replace(/"/g,'""')}"`).join(';')).join('\n');
     const blob = new Blob(['\uFEFF'+csv],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`convenio_${d.numero_siafi||'detalhes'}.csv`; a.click();
+};
+
+// ============================================================
+// 10. IMPRESSÃO
+// ============================================================
+// A impressão é montada em um iframe oculto, com HTML próprio, em vez de usar
+// window.print() na página: assim saem TODOS os registros do filtro (e não só a
+// página atual da tabela), sem abas, botões ou o fundo do modal, e funciona
+// também quando o painel está embutido no portal.
+const LIMITE_AVISO_IMPRESSAO = 1000; // acima disso, pede confirmação antes de imprimir
+
+const CSS_IMPRESSAO = `
+    @page { size: A4 landscape; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: Montserrat, 'Segoe UI', Arial, sans-serif; color: #1e293b; margin: 0; font-size: 9px; }
+    h1 { font-size: 15px; color: #1a3a5c; margin: 0 0 3px; }
+    .imp-topo { border-bottom: 2px solid #1a3a5c; padding-bottom: 6px; margin-bottom: 8px; }
+    .imp-topo div { font-size: 9px; color: #475569; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { display: table-header-group; }
+    tfoot { display: table-row-group; }
+    tr { break-inside: avoid; }
+    th, td { border: 1px solid #cbd5e1; padding: 3px 4px; text-align: left; vertical-align: middle; font-size: 7.5px; }
+    th { background: #54697b; color: #fff; text-transform: uppercase; font-size: 7px; }
+    tfoot td { background: #dfe3e8; }
+    .num { white-space: nowrap; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    /* Ficha do convênio (reaproveita o conteúdo do modal) */
+    .material-icons, .btn-export { display: none !important; }
+    .row { display: flex; flex-wrap: wrap; margin: 0 -4px; }
+    .col-md-4, .col-md-6, .col-12 { padding: 0 4px; margin-bottom: 6px; }
+    .col-md-4 { width: 33.333%; } .col-md-6 { width: 50%; } .col-12 { width: 100%; }
+    .info-card { border: 1px solid #e2e8f0; border-left: 3px solid #1a3a5c; border-radius: 4px; padding: 6px 9px; height: 100%; break-inside: avoid; }
+    .info-label { font-size: 7.5px; text-transform: uppercase; color: #64748b; font-weight: 600; margin-top: 3px; }
+    .info-value { font-size: 10px !important; word-break: break-word; }
+    .info-value.highlight { font-weight: 700; }
+    h2, h6 { font-size: 11px !important; color: #1a3a5c; margin: 10px 0 5px !important; break-after: avoid; }
+    .imp-empenhos div { overflow: visible !important; }
+    .imp-empenhos table { min-width: 0 !important; }
+    .imp-empenhos td { max-width: none !important; }`;
+
+function _escHTML(v) {
+    return (v ?? '').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function _imprimirHTML(titulo, linhasTopo, corpo) {
+    document.getElementById('frameImpressao')?.remove();
+    const frame = document.createElement('iframe');
+    frame.id = 'frameImpressao';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><title>${_escHTML(titulo)}</title><style>${CSS_IMPRESSAO}</style></head><body>
+        <div class="imp-topo"><h1>${_escHTML(titulo)}</h1>${linhasTopo.filter(Boolean).map(l => `<div>${_escHTML(l)}</div>`).join('')}</div>
+        ${corpo}</body></html>`);
+    doc.close();
+    // Na tela, nomes longos aparecem cortados com "…"; no papel sai o texto completo (guardado no title)
+    doc.querySelectorAll('td[title]').forEach(td => {
+        if (!td.textContent.endsWith('…')) return;
+        const pos = td.textContent.indexOf(td.title.substring(0, 10));
+        td.textContent = (pos > 0 ? td.textContent.slice(0, pos) : '') + td.title;
+    });
+    setTimeout(() => { frame.contentWindow.focus(); frame.contentWindow.print(); }, 100);
+}
+
+function _linhaEmissao() {
+    const atualizado = document.getElementById('data-atualizacao-header')?.textContent || '-';
+    return `Portal da Transparência MG · Dados atualizados em: ${atualizado} · Impresso em: ${new Date().toLocaleString('pt-BR')}`;
+}
+
+// Guarda os filtros no momento em que são aplicados, para constarem no cabeçalho impresso
+const _filtrosAplicados = { VG: '', CI: '', PG: '' };
+function _registrarFiltros(sfx) {
+    const area = document.getElementById(`filtroAno${sfx}`)?.closest('.filter-container');
+    _filtrosAplicados[sfx] = [...(area?.querySelectorAll('.filter-group') || [])].map(g => {
+        const valor = (g.querySelector('input, select')?.value || '').trim();
+        return valor ? `${g.querySelector('.filter-label').textContent.trim()}: ${valor}` : '';
+    }).filter(Boolean).join(' | ');
+}
+
+const _data  = campo => d => formatarData(d[campo]);
+const _moeda = campo => d => formatarMoeda(d[campo]);
+
+// Colunas impressas em cada aba: [título, campo ou função, classe]
+const COLUNAS_IMPRESSAO = {
+    VG: () => [
+        ['Código','codigo_orgao'], ['Sigla','sigla'], ['Órgão','orgao'],
+        ['Nº de Convênios','total_convenios','text-center'],
+        ['Valor Total',_moeda('valor_total'),'num text-right'], ['Valor Pago',_moeda('valor_pago'),'num text-right'],
+    ],
+    // Consulta: respeita as colunas escolhidas no botão "Colunas"
+    CI: () => [
+        ['Ano','ano','','ano'], ['Cód. Órgão','codigo_orgao','','codigo_orgao'], ['Sigla','sigla','','sigla'],
+        ['Órgão','orgao','','orgao'], ['Descrição Órgão','descricao_orgao','','descricao_orgao'],
+        ['Nº SIAFI','numero_siafi','num'], ['Nº Convênio','numero_convenio','num','numero_convenio'],
+        ['Município','municipio','','municipio'], ['CNPJ Proponente','cnpj_proponente','num','cnpj_proponente'],
+        ['Razão Social','razao_social','','razao_social'],
+        ['Dt. Publicação',_data('data_publicacao'),'num','data_publicacao'],
+        ['Dt. Início',_data('data_inicio'),'num','data_inicio'],
+        ['Dt. Término',_data('data_termino'),'num','data_termino'],
+        ['Situação','status','','status'],
+        ['V. Concedente',_moeda('valor_concedente'),'num text-right','valor_concedente'],
+        ['V. Parlamentar',_moeda('valor_parlamentar'),'num text-right','valor_parlamentar'],
+    ].filter(c => !c[3] || colunasVisiveis[c[3]]),
+    PG: () => [
+        ['Exercício(s)','ano_exercicio'], ['Nome do Órgão','orgao'], ['Nº SIAFI','numero_siafi','num'],
+        ['Nº Convênio','numero_convenio','num'], ['Nº Empenho','numero_empenho'], ['Data Empenho',_data('emp_data'),'num'],
+        ['Razão Social Proponente','razao_social'], ['CNPJ/CPF Proponente','cnpj_proponente','num'], ['Status','status'],
+        ['V. Empenhado',_moeda('valor_empenhado'),'num text-right'],
+        ['V. Liquidado',_moeda('valor_liquidado'),'num text-right'], ['V. Pago',_moeda('valor_pago'),'num text-right'],
+    ],
+};
+const TITULO_IMPRESSAO = {
+    VG: 'Convênios de Saída — Visão Geral por Órgão',
+    CI: 'Convênios de Saída — Consulta Individual',
+    PG: 'Convênios de Saída — Repasses',
+};
+
+// Imprime a lista exibida na aba (filtros + busca), com todas as páginas
+window.imprimirLista = function(sfx, confirmado) {
+    const dados = (window._listaExibida || {})[sfx] || [];
+    const aviso = document.getElementById(`avisoImpressao${sfx}`);
+    aviso.innerHTML = '';
+    if (!dados.length) { aviso.innerHTML = _htmlAvisoImpressao('Nenhum registro para imprimir.', ''); return; }
+    const total = dados.length.toLocaleString('pt-BR');
+    // Aviso na própria página: confirm() é bloqueado pelos navegadores dentro de iframe de outro site
+    if (dados.length > LIMITE_AVISO_IMPRESSAO && !confirmado) {
+        aviso.innerHTML = _htmlAvisoImpressao(
+            `A lista tem <strong>${total} registros</strong> e a impressão terá muitas páginas. Use os filtros para reduzir a lista.`,
+            `<button class="btn-export" onclick="imprimirLista('${sfx}', true)"><i class="material-icons">print</i> Imprimir assim mesmo</button>`, sfx);
+        return;
+    }
+    const colunas = COLUNAS_IMPRESSAO[sfx]();
+    const cab = colunas.map(c => `<th class="${(c[2]||'').replace('num','')}">${c[0]}</th>`).join('');
+    const linhas = dados.map(d => '<tr>' + colunas.map(c => {
+        const v = typeof c[1] === 'function' ? c[1](d) : d[c[1]];
+        return `<td class="${c[2]||''}">${_escHTML(v === 0 ? 0 : (v || '-'))}</td>`;
+    }).join('') + '</tr>').join('');
+    const busca = (document.getElementById(`busca${sfx}`)?.value || '').trim();
+    _imprimirHTML(TITULO_IMPRESSAO[sfx], [
+        _linhaEmissao(),
+        _filtrosAplicados[sfx] && `Filtros: ${_filtrosAplicados[sfx]}`,
+        busca && window._listaBuscada[sfx] && `Busca: ${busca}`,
+        `Total de registros: ${total}`,
+    ], `<table><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table>`);
+};
+
+function _htmlAvisoImpressao(texto, botao, sfx) {
+    return `<div style="background:#fff3cd;color:#664d03;border:1px solid #ffe082;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span>${texto}</span>${botao}${sfx ? `<button class="btn-export" onclick="document.getElementById('avisoImpressao${sfx}').innerHTML=''"><i class="material-icons">close</i> Cancelar</button>` : ''}</div>`;
+}
+
+// Registra o que está sendo exibido em cada aba (todas as páginas)
+window._listaExibida = {};
+window._listaBuscada = {};
+function _registrarLista(sfx, dados, porBusca) {
+    window._listaExibida[sfx] = dados;
+    window._listaBuscada[sfx] = !!porBusca;
+    const aviso = document.getElementById(`avisoImpressao${sfx}`);
+    if (aviso) aviso.innerHTML = '';
+}
+
+// Imprime a ficha do convênio aberto no modal: dados gerais + empenhos
+window.imprimirModal = async function() {
+    const d = modalConvenioAtual;
+    if (!d) return;
+    await carregarEmpenhoModal(); // garante os empenhos mesmo sem o usuário ter aberto a aba
+    if (modalConvenioAtual !== d) return;
+    _imprimirHTML(`Convênio de Saída — SIAFI ${d.numero_siafi || '-'}`, [_linhaEmissao()],
+        `${document.getElementById('modalContent').innerHTML}
+         <h2>Empenhos da Despesa</h2>
+         <div class="imp-empenhos">${document.getElementById('modalEmpenhos').innerHTML}</div>`);
 };
 
 // ============================================================
